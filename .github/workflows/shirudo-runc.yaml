@@ -76,5 +76,5 @@ jobs:
             --target "$GITHUB_SHA" \
             --prerelease \
             --title "runc ${RUNC_VERSION} for shirudo nodes" \
-            --notes "runc ${RUNC_VERSION} with shirudo/runc patches: runs containers without the cgroup v2 device filter when shirudo refuses its BPF load."
+            --notes "runc ${RUNC_VERSION} with shirudo/runc patches: runs containers without the cgroup v2 device filter when shirudo refuses its BPF load (EACCES)."
           printf 'Published %s\n' "$tag" >> "$GITHUB_STEP_SUMMARY"

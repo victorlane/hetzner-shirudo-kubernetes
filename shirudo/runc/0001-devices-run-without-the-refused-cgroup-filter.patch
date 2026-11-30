@@ -1,5 +1,5 @@
 diff --git a/vendor/github.com/opencontainers/cgroups/devices/v2.go b/vendor/github.com/opencontainers/cgroups/devices/v2.go
-index d54298f..4d7593e 100644
+index d54298f..ffcf286 100644
 --- a/vendor/github.com/opencontainers/cgroups/devices/v2.go
 +++ b/vendor/github.com/opencontainers/cgroups/devices/v2.go
 @@ -1,7 +1,9 @@
@@ -17,9 +17,9 @@ index d54298f..4d7593e 100644
  	defer unix.Close(dirFD)
  	if _, err := loadAttachCgroupDeviceFilter(insts, license, dirFD); err != nil {
 +		// On a shirudo node only signed loaders may load BPF, so the device
-+		// filter load fails with EPERM. Run without a device cgroup filter
-+		// rather than refusing every container.
-+		if errors.Is(err, unix.EPERM) {
++		// filter load fails with EACCES (EPERM under other LSMs). Run without
++		// a device cgroup filter rather than refusing every container.
++		if errors.Is(err, unix.EACCES) || errors.Is(err, unix.EPERM) {
 +			fmt.Fprintf(os.Stderr, "runc: device cgroup filter refused (%v); continuing without it\n", err)
 +			return nil
 +		}
