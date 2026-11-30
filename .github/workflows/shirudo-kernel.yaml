@@ -1,0 +1,94 @@
+---
+name: Build shirudo node kernel
+
+# Builds the bpf-next kernel with shirudo's carried patches (from the shirudo
+# commit pinned in shirudo/SHIRUDO_REF) plus shirudo/kernel/hetzner-k8s.*.conf,
+# and publishes the Debian packages, their config, BTF and the corresponding
+# source as a GitHub release that the shirudo Packer template downloads.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - shirudo/SHIRUDO_REF
+      - shirudo/kernel/**
+      - .github/workflows/shirudo-kernel.yaml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: shirudo-kernel-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Kernel ${{ matrix.arch }}
+    runs-on: ubuntu-26.04
+    timeout-minutes: 150
+    strategy:
+      matrix:
+        arch: [x86-64]
+    permissions:
+      contents: write
+    steps:
+      - name: Check out this repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Check out the pinned shirudo commit
+        run: |
+          set -euo pipefail
+          ref="$(cat shirudo/SHIRUDO_REF)"
+          [[ "$ref" =~ ^[0-9a-f]{40}$ ]]
+          git init -q "$RUNNER_TEMP/shirudo"
+          git -C "$RUNNER_TEMP/shirudo" fetch -q --depth 1 \
+            https://github.com/shirudo-dev/shirudo.git "$ref"
+          git -C "$RUNNER_TEMP/shirudo" checkout -q FETCH_HEAD
+          printf 'SHIRUDO_REF=%s\n' "$ref" >> "$GITHUB_ENV"
+
+      - name: Add the Hetzner and Kubernetes fragment
+        env:
+          KERNEL_ARCH: ${{ matrix.arch }}
+        run: |
+          set -euo pipefail
+          fragment="shirudo/kernel/hetzner-k8s.${KERNEL_ARCH}.conf"
+          test -s "$fragment"
+          cat "$fragment" >> \
+            "$RUNNER_TEMP/shirudo/testing/kernel/kernel-ci.${KERNEL_ARCH}.conf"
+
+      - name: Build kernel packages
+        working-directory: ${{ runner.temp }}/shirudo
+        env:
+          KERNEL_ARCH: ${{ matrix.arch }}
+        run: bash .github/scripts/build-test-kernel.sh "$KERNEL_ARCH"
+
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          KERNEL_ARCH: ${{ matrix.arch }}
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/shirudo/build/test-kernel"
+          pkgdir="$(find "$out/pkgs/$KERNEL_ARCH" -mindepth 1 -maxdepth 1 -type d | sort | tail -n 1)"
+          test -n "$pkgdir"
+          krel="$(sed -n 's/^kernelrelease=//p' "$pkgdir/BUILD-INFO")"
+          test -n "$krel"
+          assets="$RUNNER_TEMP/release"
+          mkdir -p "$assets"
+          find "$pkgdir" -maxdepth 1 -type f \
+            \( -name 'linux-image-*.deb' -o -name 'linux-headers-*.deb' \
+               -o -name 'config-*' -o -name 'vmlinux-*.btf' -o -name BUILD-INFO \
+               -o -name 'module-signing-cert-*.der' \) \
+            ! -name '*-dbg*' -exec cp {} "$assets/" \;
+          cp "$out/kernel-ci-source.tar.zst" "$assets/kernel-source.tar.zst"
+          (cd "$assets" && sha256sum -- * > SHA256SUMS)
+          tag="shirudo-kernel-${krel}-${KERNEL_ARCH}-${GITHUB_RUN_ID}"
+          gh release create "$tag" "$assets"/* \
+            --repo "$GITHUB_REPOSITORY" \
+            --prerelease \
+            --title "shirudo node kernel ${krel} (${KERNEL_ARCH})" \
+            --notes "bpf-next with shirudo ${SHIRUDO_REF} patches and the Hetzner/Kubernetes fragment. Corresponding source: kernel-source.tar.zst."
+          printf 'Published %s\n' "$tag" >> "$GITHUB_STEP_SUMMARY"

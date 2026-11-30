@@ -1,0 +1,16 @@
+site_name: Hetzner Shirudo Kubernetes
+site_description: Kubernetes on Hetzner Cloud documentation
+repo_url: https://github.com/victorlane/hetzner-shirudo-kubernetes
+repo_name: victorlane/hetzner-shirudo-kubernetes
+docs_dir: site-docs
+
+theme:
+  name: material
+  features:
+    - navigation.sections
+    - navigation.instant
+    - content.code.copy
+
+nav:
+  - Overview: index.md
+  - Configuration: configuration.md
