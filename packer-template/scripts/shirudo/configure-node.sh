@@ -72,6 +72,13 @@ cat > /etc/NetworkManager/conf.d/00-hetzner-shirudo-kubernetes-keyfile.conf <<'E
 plugins=keyfile
 EOF
 
+# --- /bin/sh is bash, as on MicroOS and Leap Micro -----------------------------
+# Terraform's remote-exec runs the module's scripts with /bin/sh, and they use
+# bash builtins such as source. The diversion keeps dash updates off /bin/sh.
+dpkg-divert --local --no-rename --divert /usr/bin/sh.distrib --add /usr/bin/sh
+ln -sf bash /usr/bin/sh
+[[ "$(readlink -f /bin/sh)" == /usr/bin/bash ]]
+
 # --- sshd as a plain service, so hetzner-shirudo-kubernetes's port drop-in applies ---------
 systemctl disable ssh.socket 2>/dev/null || true
 rm -f /etc/systemd/system/ssh.service.d/00-socket.conf
@@ -185,6 +192,9 @@ fi
 update-grub
 
 # --- hetzner-shirudo-kubernetes integration ------------------------------------------------
+# system-upgrade-controller mounts this SUSE trust-store path as a hostPath
+# directory; its image brings its own CA bundle.
+install -d -m 0755 /var/lib/ca-certificates
 install -d -m 0755 /etc/hetzner-shirudo-kubernetes
 echo shirudo > /etc/hetzner-shirudo-kubernetes/os
 systemctl enable iscsid.service 2>/dev/null || true

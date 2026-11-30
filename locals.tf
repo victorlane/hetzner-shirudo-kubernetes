@@ -186,8 +186,10 @@ EOT
   os_update_services_reconcile_script = <<-EOT
 set -eu
 
+# A unit counts as installed only when a package ships it: cloud-init's first-boot
+# mask also lists a unit that has no vendor file (for example on shirudo nodes).
 unit_exists() {
-  systemctl list-unit-files --no-legend "$1" 2>/dev/null | awk -v unit="$1" '$1 == unit { found = 1 } END { exit !found }'
+  [ -e "/usr/lib/systemd/system/$1" ] || [ -e "/lib/systemd/system/$1" ]
 }
 
 legacy_cloud_init_masks_health_checker() {
