@@ -6,6 +6,7 @@
 #
 # Environment: RELEASE_BASE_URL     https://github.com/<repo>/releases/download
 #              ASSETS_RELEASE_TAG
+#              RUNC_RELEASE_TAG
 #              IMAGE_DIR            uploaded copy of shirudo/image
 #              EXTRA_PACKAGES       space-separated, optional
 #              TIMEZONE
@@ -13,6 +14,7 @@ set -euo pipefail
 
 : "${RELEASE_BASE_URL:?}"
 : "${ASSETS_RELEASE_TAG:?}"
+: "${RUNC_RELEASE_TAG:?}"
 : "${IMAGE_DIR:?}"
 : "${TIMEZONE:=UTC}"
 [[ -f "${IMAGE_DIR}/dracut/91shirudo-swtpm/module-setup.sh" ]] \
@@ -48,8 +50,9 @@ fi
 "${apt_get[@]}" install -y --no-install-recommends 'libtss2-tcti-device0t64' \
     || "${apt_get[@]}" install -y --no-install-recommends 'libtss2-tcti-device0'
 # snapd needs AppArmor, which this kernel does not carry; the custom kernel
-# must not be replaced behind the cluster's back.
-"${apt_get[@]}" purge -y snapd unattended-upgrades apparmor 2>/dev/null || true
+# must not be replaced behind the cluster's back; the kernel has no
+# dm-multipath, so multipathd only fails.
+"${apt_get[@]}" purge -y snapd unattended-upgrades apparmor multipath-tools 2>/dev/null || true
 systemctl disable --now apt-daily.timer apt-daily-upgrade.timer 2>/dev/null || true
 
 # --- Networking: NetworkManager, as hetzner-shirudo-kubernetes's nmcli scripts expect ------
@@ -142,6 +145,22 @@ rm -rf /var/lib/shirudo-swtpm
 install -d -m 0700 /var/lib/shirudo-swtpm
 # Later dracut runs (package triggers) keep the module.
 echo 'add_dracutmodules+=" shirudo-swtpm "' > /etc/dracut.conf.d/90-shirudo-swtpm.conf
+
+# --- Container runtime ---------------------------------------------------------
+# Stock runc cannot start containers here: shirudo refuses its cgroup v2 device
+# filter. runc-shirudo runs without it; k3s and rke2 use it as their default.
+runc_base="${RELEASE_BASE_URL}/${RUNC_RELEASE_TAG}"
+curl -fsSL --retry 5 -o "$work/runc-SHA256SUMS" "$runc_base/SHA256SUMS"
+curl -fsSL --retry 5 -o "$work/runc-shirudo" "$runc_base/runc-shirudo"
+(cd "$work" && grep ' runc-shirudo$' runc-SHA256SUMS | sha256sum -c --quiet)
+install -m 0755 "$work/runc-shirudo" /usr/local/sbin/runc-shirudo
+/usr/local/sbin/runc-shirudo --version
+for distro in k3s rke2; do
+    install -D -m 0644 "$IMAGE_DIR/containerd/config-v3.toml.tmpl" \
+        "/var/lib/rancher/${distro}/agent/etc/containerd/config-v3.toml.tmpl"
+    install -D -m 0644 "$IMAGE_DIR/containerd/50-shirudo-runtime.yaml" \
+        "/etc/rancher/${distro}/config.yaml.d/50-shirudo-runtime.yaml"
+done
 
 # --- Initrd ------------------------------------------------------------------
 # awk reads all input: an early exit would SIGPIPE ldconfig under pipefail.

@@ -73,6 +73,16 @@ variable "assets_release_tag" {
   }
 }
 
+variable "runc_release_tag" {
+  type        = string
+  description = "Release from the shirudo-runc workflow, e.g. shirudo-runc-v1.4.2-<run>."
+
+  validation {
+    condition     = can(regex("^shirudo-runc-[A-Za-z0-9._-]+$", var.runc_release_tag))
+    error_message = "The runc release tag must start with shirudo-runc-."
+  }
+}
+
 variable "ssh_bastion_host" {
   type        = string
   default     = ""
@@ -163,6 +173,7 @@ build {
     environment_vars = [
       "RELEASE_BASE_URL=${local.release_base_url}",
       "ASSETS_RELEASE_TAG=${var.assets_release_tag}",
+      "RUNC_RELEASE_TAG=${var.runc_release_tag}",
       "IMAGE_DIR=/tmp/image",
       "EXTRA_PACKAGES=${join(" ", var.packages_to_install)}",
       "TIMEZONE=${var.timezone}",

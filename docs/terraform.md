@@ -150,6 +150,7 @@
 | [hcloud_floating_ip.control_planes_existing](https://registry.terraform.io/providers/hetznercloud/hcloud/latest/docs/data-sources/floating_ip) | data source |
 | [hcloud_image.leapmicro_arm_snapshot](https://registry.terraform.io/providers/hetznercloud/hcloud/latest/docs/data-sources/image) | data source |
 | [hcloud_image.leapmicro_x86_snapshot](https://registry.terraform.io/providers/hetznercloud/hcloud/latest/docs/data-sources/image) | data source |
+| [hcloud_image.shirudo_x86_snapshot](https://registry.terraform.io/providers/hetznercloud/hcloud/latest/docs/data-sources/image) | data source |
 | [hcloud_images.microos_arm_snapshots](https://registry.terraform.io/providers/hetznercloud/hcloud/latest/docs/data-sources/images) | data source |
 | [hcloud_images.microos_x86_snapshots](https://registry.terraform.io/providers/hetznercloud/hcloud/latest/docs/data-sources/images) | data source |
 | [hcloud_network.additional_nodepool_networks](https://registry.terraform.io/providers/hetznercloud/hcloud/latest/docs/data-sources/network) | data source |
@@ -374,6 +375,7 @@
 | <a name="input_robot_user"></a> [robot\_user](#input\_robot\_user) | User for the Hetzner Robot webservice | `string` | `""` | no |
 | <a name="input_service_ipv4_cidr"></a> [service\_ipv4\_cidr](#input\_service\_ipv4\_cidr) | Internal Service CIDR, used for the controller and currently for calico/cilium. | `string` | `"10.43.0.0/16"` | no |
 | <a name="input_service_ipv6_cidr"></a> [service\_ipv6\_cidr](#input\_service\_ipv6\_cidr) | Internal Service IPv6 CIDR. Set together with cluster\_ipv6\_cidr to enable dual-stack or IPv6-only cluster networking. | `string` | `null` | no |
+| <a name="input_shirudo_x86_snapshot_id"></a> [shirudo\_x86\_snapshot\_id](#input\_shirudo\_x86\_snapshot\_id) | shirudo (Ubuntu, bpf-next kernel, software TPM) x86 snapshot ID to be used. If empty, the most recent snapshot labeled hetzner-shirudo-kubernetes/os=shirudo will be used. Build one with packer-template/hcloud-shirudo-snapshots.pkr.hcl. | `string` | `""` | no |
 | <a name="input_ssh_additional_public_keys"></a> [ssh\_additional\_public\_keys](#input\_ssh\_additional\_public\_keys) | Additional single-line OpenSSH public keys. Use them to grant other team members root access to your cluster nodes. | `list(string)` | `[]` | no |
 | <a name="input_ssh_authorized_keys_exclusive"></a> [ssh\_authorized\_keys\_exclusive](#input\_ssh\_authorized\_keys\_exclusive) | Whether to manage /root/.ssh/authorized\_keys exclusively on cluster nodes. The default false preserves unknown out-of-band keys while revoking module-managed keys removed from ssh\_public\_key or ssh\_additional\_public\_keys. Set true to replace the file with only module-managed keys. | `bool` | `false` | no |
 | <a name="input_ssh_hcloud_key_label"></a> [ssh\_hcloud\_key\_label](#input\_ssh\_hcloud\_key\_label) | Additional SSH public Keys by hcloud label. e.g. role=admin | `string` | `""` | no |

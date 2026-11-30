@@ -1,0 +1,3 @@
+# Containers run with runc-shirudo; stock runc cannot start any container on
+# a shirudo node. See shirudo/README.md.
+default-runtime: shirudo

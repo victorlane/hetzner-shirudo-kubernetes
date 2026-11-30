@@ -1,0 +1,11 @@
+{{ template "base" . }}
+
+# runc built with shirudo/runc/*.patch, which runs containers without the
+# cgroup v2 device filter that shirudo refuses. Selected as the default
+# runtime by /etc/rancher/{k3s,rke2}/config.yaml.d/50-shirudo-runtime.yaml.
+[plugins.'io.containerd.cri.v1.runtime'.containerd.runtimes.shirudo]
+  runtime_type = "io.containerd.runc.v2"
+
+[plugins.'io.containerd.cri.v1.runtime'.containerd.runtimes.shirudo.options]
+  BinaryName = "/usr/local/sbin/runc-shirudo"
+  SystemdCgroup = {{ .SystemdCgroup }}
