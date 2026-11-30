@@ -148,16 +148,16 @@ echo 'add_dracutmodules+=" shirudo-swtpm "' > /etc/dracut.conf.d/90-shirudo-swtp
 
 # --- Container runtime ---------------------------------------------------------
 # Stock runc cannot start containers here: shirudo refuses its cgroup v2 device
-# filter. runc-shirudo runs without it; k3s and rke2 use it as their default.
+# filter. The patched runc runs without it. k3s and rke2 only register an extra
+# runc-compatible runtime when they find a binary named crun, so it is installed
+# under that name and made the default runtime.
 runc_base="${RELEASE_BASE_URL}/${RUNC_RELEASE_TAG}"
 curl -fsSL --retry 5 -o "$work/runc-SHA256SUMS" "$runc_base/SHA256SUMS"
 curl -fsSL --retry 5 -o "$work/runc-shirudo" "$runc_base/runc-shirudo"
 (cd "$work" && grep ' runc-shirudo$' runc-SHA256SUMS | sha256sum -c --quiet)
-install -m 0755 "$work/runc-shirudo" /usr/local/sbin/runc-shirudo
-/usr/local/sbin/runc-shirudo --version
+install -m 0755 "$work/runc-shirudo" /usr/local/sbin/crun
+/usr/local/sbin/crun --version
 for distro in k3s rke2; do
-    install -D -m 0644 "$IMAGE_DIR/containerd/config-v3.toml.tmpl" \
-        "/var/lib/rancher/${distro}/agent/etc/containerd/config-v3.toml.tmpl"
     install -D -m 0644 "$IMAGE_DIR/containerd/50-shirudo-runtime.yaml" \
         "/etc/rancher/${distro}/config.yaml.d/50-shirudo-runtime.yaml"
 done

@@ -1,3 +1,4 @@
-# Containers run with runc-shirudo; stock runc cannot start any container on
-# a shirudo node. See shirudo/README.md.
-default-runtime: shirudo
+# Containers run with the patched runc installed as /usr/local/sbin/crun: k3s
+# and rke2 register a crun binary they find as a runc-compatible runtime, and
+# stock runc cannot start any container on a shirudo node. See shirudo/README.md.
+default-runtime: crun
