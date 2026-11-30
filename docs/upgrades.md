@@ -1,71 +1,38 @@
-# Upgrades and Migration
+# Upgrades
 
-Use this guide for module, Kubernetes, and transactional OS upgrades. For a v2 to v3 migration, the compatibility contract in [`MIGRATION.md`](../MIGRATION.md) takes precedence over the general in-major procedures below.
+Module, Kubernetes, and OS upgrades.
 
 [Documentation index](index.md)
 
-## v2 -> v3 migration
+## Before you apply: no-destroy plan gate
 
-For `v2.x` -> `v3.x`, start with [`MIGRATION.md`](../MIGRATION.md), the contract/variable map, and [`docs/v2-to-v3-migration.md`](v2-to-v3-migration.md), the guided walkthrough. The live release evidence includes a `v2.21.0` -> `v3` in-place upgrade with 0 destroy/replace of hcloud infrastructure for the standard path; read the guide before planning and apply only after every planned resource action is understood.
-Production operators should read the [`Production in-place upgrades: safety model`](../MIGRATION.md#production-in-place-upgrades-safety-model) before applying.
-
-> **Fastest path:** if you use Claude Code or a compatible agent, run the [`/migrate-v2-to-v3` skill](#ai-assisted-migration) from a checkout of this repo — it applies the rename map, runs the protected-infrastructure plan gate, and reviews the plan with you before anything is applied.
-
-From a local hetzner-shirudo-kubernetes checkout, audit the Terraform root, then run:
+Save the plan and check that it replaces no protected infrastructure:
 
 ```bash
-uv run python /path/to/hetzner-shirudo-kubernetes/scripts/v2_to_v3_migration_assistant.py --root .
-terraform init -upgrade
-terraform plan
+terraform plan -out=upgrade.tfplan
+terraform show -json upgrade.tfplan \
+  | jq -r '
+      .resource_changes[]?
+      | select(.type as $type | [
+          "hcloud_server",
+          "hcloud_network",
+          "hcloud_network_subnet",
+          "hcloud_load_balancer",
+          "hcloud_volume",
+          "hcloud_primary_ip",
+          "hcloud_placement_group",
+          "hcloud_firewall"
+        ] | index($type))
+      | select(.change.actions | index("delete"))
+      | "\(.address): \(.type) \(.change.actions | join(","))"
+    '
 ```
 
-Only apply after reviewing all planned resource actions. Release-gate evidence is recorded in [`docs/v3-release-evidence.md`](v3-release-evidence.md).
+No output means the gate passed. Any output is a stop condition: do not apply
+until you understand why the plan destroys or replaces that resource. Still
+review every other action in the full plan.
 
-## v3 Readiness Checklist
-
-Before applying a v3 upgrade, confirm:
-
-- Current state is backed up with `terraform state pull`.
-- Removed v2 inputs are gone and renamed booleans with inverted meaning are reviewed.
-- Addon version policy is reviewed: unset addon version variables use deterministic module defaults, while `latest` opts back into upstream floating behavior.
-- In-place v2 upgrades keep the default `network_subnet_mode = "per_nodepool"` unless subnet resource changes are intentional.
-- `terraform validate` or `tofu validate` passes before planning.
-- `terraform plan` has no unexpected `delete`, `replace`, or `forces replacement` actions.
-- Network, subnet, load balancer, NAT router, placement group, server, and volume changes are intentional.
-- Private-only, Robot/vSwitch, external-network, Tailscale/overlay, Longhorn, and autoscaler clusters have a rollback or blue/green plan.
-
----
-
-## AI-assisted migration
-
-This repo ships [agent skills](https://docs.claude.com/en/docs/claude-code/skills) under `.claude/skills/` for Claude Code, Codex, Cursor, and any skills-capable agent. Install them in one command:
-
-```bash
-npx skills add victorlane/hetzner-shirudo-kubernetes
-```
-
-**`/hsk-assistant`** is the flagship: a hetzner-shirudo-kubernetes expert with live repo knowledge that answers configuration and debugging questions and recommends the right specialized skill for the job. `/migrate-v2-to-v3` guides the whole v2 -> v3 upgrade with protected-infrastructure plan gates; `/upgrade-cluster` and `/debug-node` cover live upgrades and rescue-mode node debugging.
-
-Usage sketch:
-
-```text
-/migrate-v2-to-v3 <terraform-root>
-/upgrade-cluster <terraform-root>
-/debug-node
-```
-
-| Skill | Purpose |
-|-------|---------|
-| `/migrate-v2-to-v3 <terraform-root>` | Guided v2 to v3 migration and plan review |
-| `/hsk-assistant` | Interactive help for configuration and debugging |
-| `/upgrade-cluster <terraform-root>` | Safety-first workflow for live module and Kubernetes cluster upgrades |
-| `/debug-node` | Rescue-mode workflow for unreachable Hetzner nodes, SSH failures, cloud-init failures, or provisioning hangs |
-| `/review-pr <num>` | Security-focused PR review |
-| `/test-changes` | Run terraform fmt, validate, plan |
-
-**PRs to improve these skills are welcome!** See `.claude/skills/` for the skill definitions.
-
-## In-major Kubernetes and OS upgrades
+## Kubernetes and OS upgrades
 
 ### OS Upgrades (Leap Micro / MicroOS)
 
@@ -126,11 +93,11 @@ Use the `kustomization_backup.yaml` file created during installation:
 
 ## Module version upgrades
 
-Update `version` in your kube.tf and run `terraform apply`.
+Pin the module to a release with `?ref=<tag>` on its `source`, update the tag,
+then run `terraform init -upgrade`, the plan gate above, and `terraform apply`.
 
-### Migrating from 1.x to 2.x
+## shirudo nodes
 
-1. Run `createhsk` to get new packer template
-2. Update version to `>= 2.0`
-3. Remove `extra_packages_to_install` and `opensuse_microos_mirror_link` (moved to packer)
-4. Run `terraform init -upgrade && terraform apply`
+shirudo nodes hold their kernel and get no automatic OS upgrades. Rebuild the
+snapshot with `packer-template/hcloud-shirudo-snapshots.pkr.hcl` and replace
+the nodes. See [shirudo/README.md](../shirudo/README.md).

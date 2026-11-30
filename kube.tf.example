@@ -44,7 +44,7 @@ module "hetzner-shirudo-kubernetes" {
   # postconditions, or checks.
   #
   # v3 topology chooser and release rules:
-  # docs/v3-topology-recommendations.md
+  # docs/topology-recommendations.md
 
   # Customize the SSH port before creating nodes (by default 22).
   # Changing this later does not migrate existing listeners and can interrupt SSH.

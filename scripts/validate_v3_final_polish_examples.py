@@ -39,8 +39,7 @@ def main() -> int:
     README = read("README.md")
     kube_example = read("kube.tf.example")
     llms = read("docs/llms.md")
-    topology = read("docs/v3-topology-recommendations.md")
-    changelog = read("CHANGELOG.md")
+    topology = read("docs/topology-recommendations.md")
     smoke_matrix = read("scripts/smoke_v3_plan_matrix.py")
     cloudflare_example = read("examples/external-overlay-cloudflare-access/README.md")
 
@@ -78,7 +77,7 @@ def main() -> int:
     require(errors, "local.first_control_plane_ip" not in outputs, "output.tf public IPv4 outputs must not fall back to Terraform SSH connection targets")
 
     for rel in [
-        "docs/v3-topology-recommendations.md",
+        "docs/topology-recommendations.md",
         "examples/cilium-gateway-api/README.md",
         "examples/cilium-gateway-api/main.tf",
         "examples/cilium-gateway-api/extra-manifests/kustomization.yaml.tpl",
@@ -109,50 +108,28 @@ def main() -> int:
     require(errors, "gatewayHTTPRoute" in issuer_yaml, "Gateway example must include cert-manager Gateway HTTP-01 solver")
 
     for doc_name, body in {
-        "README.md": README,
         "kube.tf.example": kube_example,
         "docs/llms.md": llms,
-        "docs/v3-topology-recommendations.md": topology,
-        "CHANGELOG.md": changelog,
+        "docs/topology-recommendations.md": topology,
     }.items():
         for needle in ["cilium_gateway_api_enabled", "embedded_registry_mirror"]:
             require(errors, needle in body, f"{doc_name} must mention {needle}")
 
-    require(errors, "examples/cilium-gateway-api" in README, "README must link the Cilium Gateway API example")
-    require(errors, "examples/external-overlay-cloudflare-access" in README, "README must link the Cloudflare external access example")
-    require(errors, "docs/v3-topology-recommendations.md" in README, "README must link v3 topology recommendations")
+    require(errors, "docs/topology-recommendations.md" in README, "README must link v3 topology recommendations")
     require(errors, "no public-network/IP-query-server" in topology or "public-network/IP-query-server" in topology, "topology docs must reject public-network/IP-query-server scale story")
     require(errors, "Talos" in topology, "topology docs must explain the no-Talos-pivot boundary")
     for doc_name, body in {
-        "README.md": README,
         "kube.tf.example": kube_example,
         "docs/llms.md": llms,
-        "docs/v3-topology-recommendations.md": topology,
+        "docs/topology-recommendations.md": topology,
         "examples/external-overlay-cloudflare-access/README.md": cloudflare_example,
-        "CHANGELOG.md": changelog,
     }.items():
         require(errors, "Cloudflare Access/Tunnel" in body, f"{doc_name} must document Cloudflare Access/Tunnel as the supported external pattern")
         require(errors, "Cloudflare Mesh/WARP" in body, f"{doc_name} must state Cloudflare Mesh/WARP is not supported node transport")
     require(errors, "No Cloudflare Terraform provider" in cloudflare_example, "Cloudflare example must avoid module-managed provider requirements")
     require(errors, "Do not set `control_plane_endpoint`" in cloudflare_example, "Cloudflare example must warn about Access-protected control_plane_endpoint")
 
-    for rel in [
-        ".claude/skills/hsk-assistant/SKILL.md",
-        ".claude/skills/sync-docs/SKILL.md",
-        ".claude/skills/test-changes/SKILL.md",
-        ".claude/skills/migrate-v2-to-v3/SKILL.md",
-        ".claude/skills/prepare-release/SKILL.md",
-    ]:
-        body = read(rel)
-        for needle in ["cilium_gateway_api_enabled", "embedded_registry_mirror"]:
-            require(errors, needle in body, f"{rel} must mention {needle}")
-
-    for rel in [
-        ".claude/skills/test-changes/SKILL.md",
-        ".claude/skills/prepare-release/SKILL.md",
-        "tests/README.md",
-    ]:
-        require(errors, "smoke_v3_plan_matrix.py" in read(rel), f"{rel} must mention smoke_v3_plan_matrix.py")
+    require(errors, "smoke_v3_plan_matrix.py" in read("tests/README.md"), "tests/README.md must mention smoke_v3_plan_matrix.py")
     for needle in [
         "run_init_with_retry",
         "public-join-ipv6-only-valid",

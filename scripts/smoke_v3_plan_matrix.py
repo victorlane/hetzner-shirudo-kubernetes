@@ -77,7 +77,7 @@ agent_nodepools = [
 
 
 def load_dotenv_token() -> str | None:
-    """Best-effort local convenience for Karim's kube-test root."""
+    """Read the HCloud token from a sibling kube-test/.env, when present."""
     env_path = ROOT.parent / "kube-test" / ".env"
     if not env_path.exists():
         return None

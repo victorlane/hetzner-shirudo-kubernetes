@@ -2,7 +2,7 @@
 
 Recipes are grouped by operational domain so you can copy one pattern without searching through the README or an unrelated guide. Start from [`kube.tf.example`](../kube.tf.example), take only the settings you need, and inspect the complete Terraform/OpenTofu plan before applying it.
 
-[Documentation index](index.md) | [Support matrix](support-matrix.md) | [Topology recommendations](v3-topology-recommendations.md)
+[Documentation index](index.md) | [Support matrix](support-matrix.md) | [Topology recommendations](topology-recommendations.md)
 
 ## Recipe Guides
 

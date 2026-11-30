@@ -1,6 +1,6 @@
 # Support Matrix
 
-This is the detailed support and maturity contract for hetzner-shirudo-kubernetes v3. Use it with the [topology recommendations](v3-topology-recommendations.md) before selecting an advanced network, CNI, or autoscaling path.
+This is the detailed support and maturity contract for hetzner-shirudo-kubernetes v3. Use it with the [topology recommendations](topology-recommendations.md) before selecting an advanced network, CNI, or autoscaling path.
 
 [Documentation index](index.md)
 
@@ -90,7 +90,7 @@ This is the detailed support and maturity contract for hetzner-shirudo-kubernete
 | Cilium Gateway API | Cilium, `enable_kube_proxy = false`, `cilium_gateway_api_enabled = true`. |
 | Heavy image-pull pressure | `embedded_registry_mirror.enabled = true` on trusted clusters. |
 
-Full guide: [`docs/v3-topology-recommendations.md`](v3-topology-recommendations.md).
+Full guide: [`docs/topology-recommendations.md`](topology-recommendations.md).
 
 Public node join endpoints require a real public API host: either
 `control_plane_endpoint`, a public control-plane load balancer, or public

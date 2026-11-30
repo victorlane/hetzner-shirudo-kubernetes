@@ -6,7 +6,6 @@ repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 workflow="$repo_root/.github/workflows/publish-release.yaml"
 lint_workflow="$repo_root/.github/workflows/lint_pr.yaml"
 docs_workflow="$repo_root/.github/workflows/generate-docs.yaml"
-release_skill="$repo_root/.claude/skills/prepare-release/SKILL.md"
 
 fail() {
   printf 'FAIL: %s\n' "$1" >&2
@@ -51,24 +50,4 @@ grep -Fq 'scripts/tests/test_release_atomic_tag_push.sh' "$lint_workflow" \
 [[ ! -e "$repo_root/.github/workflows/trusted_hcloud_smoke.yaml" ]] \
   || fail "GitHub-hosted HCloud smoke must be removed"
 
-if rg -n 'functional commit A|A/B graph|bootstrap pin|check-release-bootstrap' "$release_skill"; then
-  fail "release skill still carries obsolete README pin choreography"
-fi
-execute_release="$(sed -n '/^## Execute Release/,/^## Post-Release Verification/p' "$release_skill")"
-if grep -Fq 'git pull origin main' <<< "$execute_release"; then
-  fail "release execution still inherits unsafe local pull.ff behavior"
-fi
-initial_fetch_line="$(grep -n 'git fetch --no-tags origin main' <<< "$execute_release" | head -1 | cut -d: -f1)"
-final_fetch_line="$(grep -n 'git fetch --no-tags origin main' <<< "$execute_release" | tail -1 | cut -d: -f1)"
-merge_line="$(grep -n 'git merge --ff-only refs/remotes/origin/main' <<< "$execute_release" | cut -d: -f1)"
-remote_line="$(grep -n "scripts/check-release-ref-on-remote-default-branch.sh --require-tip \"\$RELEASE_COMMIT\" refs/remotes/origin/main" <<< "$execute_release" | cut -d: -f1)"
-controls_line="$(grep -n 'scripts/check-github-release-controls.sh' <<< "$execute_release" | cut -d: -f1)"
-head_line="$(grep -n "test \"\$(git rev-parse HEAD)\" = \"\$RELEASE_COMMIT\"" <<< "$execute_release" | cut -d: -f1)"
-tag_line="$(grep -n "git tag -a \"\$VERSION\" \"\$RELEASE_COMMIT\" -m \"Release \$VERSION\"" <<< "$execute_release" | cut -d: -f1)"
-push_line="$(grep -n "git push --atomic --force-with-lease=\"refs/heads/main:\$RELEASE_COMMIT\"" <<< "$execute_release" | cut -d: -f1)"
-grep -Fq "\"\${RELEASE_COMMIT}:refs/heads/main\" \"refs/tags/\$VERSION\"" <<< "$execute_release" \
-  || fail "release tag push does not atomically lease protected main"
-[[ "$initial_fetch_line" -lt "$merge_line" && "$merge_line" -lt "$controls_line" && "$controls_line" -lt "$final_fetch_line" && "$final_fetch_line" -lt "$remote_line" && "$remote_line" -lt "$head_line" && "$head_line" -lt "$tag_line" && "$tag_line" -lt "$push_line" ]] \
-  || fail "local release preparation must precede live controls and lease-guarded tag publication"
-
-printf 'PASS: cheap GitHub publication is tag-only while release integrity and cloud proof remain local.\n'
+printf 'PASS: GitHub release publication is tag-only and CI keeps the release and launcher gates.\n'

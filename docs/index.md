@@ -29,24 +29,20 @@ Use this page as the map for hetzner-shirudo-kubernetes documentation. The READM
 
 | Resource | Purpose |
 | --- | --- |
-| [`v3-topology-recommendations.md`](v3-topology-recommendations.md) | Topology chooser for HA, private-only, Tailscale, multinetwork, Gateway API, and large clusters. |
+| [`topology-recommendations.md`](topology-recommendations.md) | Topology chooser for HA, private-only, Tailscale, multinetwork, Gateway API, and large clusters. |
 | [`private-network-egress.md`](private-network-egress.md) | NAT router and private-network egress patterns. |
 | [`add-robot-server.md`](add-robot-server.md) | Integrating Hetzner Robot dedicated servers. |
 | [`recipes.md`](recipes.md) | Focused configuration recipes for storage, Cilium, Tailscale, snapshots, overlays, and other advanced paths. |
 | [`../examples/`](../examples/) | Complete working examples for ArgoCD, Cilium Gateway API, Tailscale, external access, TLS, and user kustomizations. |
 
-## Migrate and Verify
+## Verify
 
 | Resource | Purpose |
 | --- | --- |
-| [`MIGRATION.md`](../MIGRATION.md) | v2 to v3 compatibility contract, variable map, and production safety model. |
-| [`v2-to-v3-migration.md`](v2-to-v3-migration.md) | Step-by-step migration playbook. |
 | [`kubernetes-installation-supply-chain.md`](kubernetes-installation-supply-chain.md) | K3s/RKE2 installer and payload verification contract. |
-| [`v3-release-evidence.md`](v3-release-evidence.md) | Live deployment, upgrade, health, and teardown evidence behind the current v3 line. |
+| [`../shirudo/README.md`](../shirudo/README.md) | shirudo nodes: kernel, signed images, software TPM, and limits. |
 | [`../tests/README.md`](../tests/README.md) | Local validation gates and live-test expectations. |
 
 ## Contribute
 
-Read [`CONTRIBUTING.md`](../CONTRIBUTING.md) before opening a pull request. Repository-native agent workflows live under [`.claude/skills/`](../.claude/skills/).
-
-The files named `v3-*-task-board.md` and the `v3-tailscale-node-transport/` directory are retained as maintainer implementation records. They are historical planning evidence, not operator instructions.
+Read [`CONTRIBUTING.md`](../CONTRIBUTING.md) before opening a pull request.

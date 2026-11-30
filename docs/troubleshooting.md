@@ -1,6 +1,6 @@
 # Troubleshooting
 
-Start with the fast health checks below, then narrow the failure to Hetzner infrastructure, SSH and cloud-init, the Kubernetes service, or cluster controllers. For an unreachable node, the `/debug-node` agent skill follows the repository's rescue-mode workflow.
+Start with the fast health checks below, then narrow the failure to Hetzner infrastructure, SSH and cloud-init, the Kubernetes service, or cluster controllers.
 
 [Documentation index](index.md) | [Day-2 operations](operations.md) | [SSH guide](ssh.md)
 

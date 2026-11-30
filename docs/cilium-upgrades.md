@@ -1,7 +1,7 @@
 # Cilium upgrade diagnostics
 
-Review the [v2-to-v3 datapath warning](../MIGRATION.md#cilium-datapath-migration)
-before changing kube-proxy ownership on an existing cluster. These diagnostics
+Changing kube-proxy ownership on an existing cluster changes the Cilium
+datapath; plan it as a node replacement. These diagnostics
 do not constitute a validated in-place datapath migration procedure.
 
 ## Device MTU is not route MTU
