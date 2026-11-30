@@ -73,7 +73,7 @@ jobs:
           tag="shirudo-runc-${RUNC_VERSION}-${GITHUB_RUN_ID}"
           gh release create "$tag" "$assets"/* \
             --repo "$GITHUB_REPOSITORY" \
-            --target "$GITHUB_SHA" \
+            --target "$GITHUB_REF_NAME" \
             --prerelease \
             --title "runc ${RUNC_VERSION} for shirudo nodes" \
             --notes "runc ${RUNC_VERSION} with shirudo/runc patches: runs containers without the cgroup v2 device filter when shirudo refuses its BPF load (EACCES)."

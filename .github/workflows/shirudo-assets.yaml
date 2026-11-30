@@ -103,7 +103,7 @@ jobs:
           tag="shirudo-assets-${SHIRUDO_REF:0:12}-${GITHUB_RUN_ID}"
           gh release create "$tag" "$assets"/* \
             --repo "$GITHUB_REPOSITORY" \
-            --target "$GITHUB_SHA" \
+            --target "$GITHUB_REF_NAME" \
             --prerelease \
             --title "shirudo node assets ${SHIRUDO_REF:0:12}" \
             --notes "Runtime and initial config images for shirudo ${SHIRUDO_REF}, trusting shirudo/certs/bpf.der and shirudo/certs/config.der at $(git rev-parse --short HEAD)."
