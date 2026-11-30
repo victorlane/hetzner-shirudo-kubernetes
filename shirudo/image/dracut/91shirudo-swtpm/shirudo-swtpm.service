@@ -2,12 +2,15 @@
 Description=Software TPM for shirudo behind the vTPM proxy
 DefaultDependencies=no
 ConditionPathExists=/etc/initrd-release
-After=initrd-root-fs.target
+# Ordered after, but never Requires=, the /sysroot mount: a requirement on
+# it stops this unit when /sysroot goes away at the switch root.
+After=initrd-root-fs.target sysroot.mount
 Before=tpm2.target shirudo-initrd.service initrd.target initrd-switch-root.target
 Wants=tpm2.target
-RequiresMountsFor=/sysroot/var/lib/shirudo-swtpm
 # Keep running across initrd-switch-root.target; the '@' in argv[0] keeps
 # systemd from killing the process when it switches to the root file system.
+# The same unit file is installed, not enabled, on the root file system so
+# that systemd still knows the running unit after the switch.
 IgnoreOnIsolate=yes
 
 [Service]

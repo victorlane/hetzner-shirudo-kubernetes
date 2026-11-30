@@ -41,7 +41,7 @@ fi
 # shellcheck disable=SC2086
 "${apt_get[@]}" install -y --no-install-recommends \
     bash-completion ca-certificates cifs-utils cryptsetup curl jq lvm2 \
-    network-manager nfs-common open-iscsi swtpm tpm2-tools xfsprogs \
+    network-manager nfs-common open-iscsi swtpm tpm2-tools udhcpc xfsprogs \
     wireguard-tools ${EXTRA_PACKAGES:-}
 "${apt_get[@]}" install -y --no-install-recommends 'libtss2-tcti-device0t64' \
     || "${apt_get[@]}" install -y --no-install-recommends 'libtss2-tcti-device0'
@@ -57,6 +57,14 @@ system_info:
     renderers: [network-manager]
     activators: [network-manager]
 EOF
+# cloud-init's dhcpcd probe gets no lease here, so it never reaches the
+# Hetzner metadata service; udhcpc works, as in the upstream MicroOS template.
+cat > /etc/cloud/cloud.cfg.d/10-hetzner-shirudo-kubernetes-dhcp-client.cfg <<'CFG'
+system_info:
+  network:
+    dhcp_client_priority: [udhcpc]
+CFG
+command -v udhcpc >/dev/null
 rm -f /etc/netplan/*.yaml
 systemctl disable systemd-networkd.service systemd-networkd.socket \
     systemd-networkd-wait-online.service 2>/dev/null || true
@@ -127,6 +135,9 @@ install -m 0755 "$IMAGE_DIR"/dracut/91shirudo-swtpm/module-setup.sh \
 install -m 0644 "$IMAGE_DIR"/dracut/91shirudo-swtpm/shirudo-swtpm.service \
     "$IMAGE_DIR"/dracut/91shirudo-swtpm/shirudo-initrd-swtpm.conf \
     /usr/lib/dracut/modules.d/91shirudo-swtpm/
+# Known, not enabled, on the root file system: see the unit's comment.
+install -m 0644 "$IMAGE_DIR"/dracut/91shirudo-swtpm/shirudo-swtpm.service \
+    /usr/lib/systemd/system/shirudo-swtpm.service
 install -D -m 0755 "$IMAGE_DIR"/systemd/persist-state.sh /usr/libexec/shirudo-swtpm/persist-state
 install -m 0644 "$IMAGE_DIR"/systemd/shirudo-swtpm-persist.service \
     "$IMAGE_DIR"/systemd/shirudo-swtpm-persist-periodic.service \
