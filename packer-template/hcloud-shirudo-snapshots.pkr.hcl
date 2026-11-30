@@ -73,6 +73,22 @@ variable "assets_release_tag" {
   }
 }
 
+variable "ssh_bastion_host" {
+  type        = string
+  default     = ""
+  description = "Optional jump host for Packer's SSH, for networks that block outbound SSH to Hetzner."
+}
+
+variable "ssh_bastion_username" {
+  type    = string
+  default = "root"
+}
+
+variable "ssh_bastion_private_key_file" {
+  type    = string
+  default = ""
+}
+
 variable "packages_to_install" {
   type    = list(string)
   default = []
@@ -108,7 +124,14 @@ source "hcloud" "shirudo-x86-snapshot" {
   }
   snapshot_name = "Ubuntu shirudo x86 ${local.snapshot_build_timestamp}-${local.snapshot_build_id} by Hetzner Shirudo Kubernetes"
   ssh_username  = "root"
-  token         = var.hcloud_token
+  # Ubuntu 26.04 sshd: use an Ed25519 key, and allow for a slow first boot.
+  temporary_key_pair_type      = "ed25519"
+  ssh_timeout                  = "15m"
+  ssh_bastion_host             = var.ssh_bastion_host
+  ssh_bastion_username         = var.ssh_bastion_username
+  ssh_bastion_private_key_file = var.ssh_bastion_private_key_file
+  ssh_bastion_agent_auth       = var.ssh_bastion_private_key_file == ""
+  token                        = var.hcloud_token
 }
 
 build {
