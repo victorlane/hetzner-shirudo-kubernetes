@@ -154,15 +154,16 @@ build {
 
   provisioner "file" {
     pause_before = "60s"
-    source       = "${path.root}/../shirudo/image/"
-    destination  = "/tmp/shirudo-image"
+    # No trailing slash: uploads the directory itself as /tmp/image.
+    source      = "${path.root}/../shirudo/image"
+    destination = "/tmp"
   }
 
   provisioner "shell" {
     environment_vars = [
       "RELEASE_BASE_URL=${local.release_base_url}",
       "ASSETS_RELEASE_TAG=${var.assets_release_tag}",
-      "IMAGE_DIR=/tmp/shirudo-image",
+      "IMAGE_DIR=/tmp/image",
       "EXTRA_PACKAGES=${join(" ", var.packages_to_install)}",
       "TIMEZONE=${var.timezone}",
     ]

@@ -15,6 +15,8 @@ set -euo pipefail
 : "${ASSETS_RELEASE_TAG:?}"
 : "${IMAGE_DIR:?}"
 : "${TIMEZONE:=UTC}"
+[[ -f "${IMAGE_DIR}/dracut/91shirudo-swtpm/module-setup.sh" ]] \
+    || { echo "uploaded image files missing under ${IMAGE_DIR}" >&2; ls -laR "${IMAGE_DIR}" >&2 || true; exit 1; }
 
 export DEBIAN_FRONTEND=noninteractive
 apt_get=(apt-get -o DPkg::Lock::Timeout=600 -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold)
