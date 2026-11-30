@@ -139,7 +139,8 @@ install -d -m 0700 /var/lib/shirudo-swtpm
 echo 'add_dracutmodules+=" shirudo-swtpm "' > /etc/dracut.conf.d/90-shirudo-swtpm.conf
 
 # --- Initrd ------------------------------------------------------------------
-tcti_device="$(ldconfig -p | awk '$1 == "libtss2-tcti-device.so.0" { print $NF; exit }')"
+# awk reads all input: an early exit would SIGPIPE ldconfig under pipefail.
+tcti_device="$(ldconfig -p | awk '$1 == "libtss2-tcti-device.so.0" && !found { print $NF; found = 1 }')"
 [[ -n "$tcti_device" && -r "$tcti_device" ]]
 shirudo-gen-initrd --kver "$kernel_release" \
     --binary "$assets/shirudo-target" \
