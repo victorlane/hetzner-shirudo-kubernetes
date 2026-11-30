@@ -56,6 +56,11 @@ resource "terraform_data" "validation_contract" {
       error_message = "A nodepool uses os = \"shirudo\" but no shirudo snapshot was found. Build one with packer-template/hcloud-shirudo-snapshots.pkr.hcl or set shirudo_x86_snapshot_id."
     }
 
+    precondition {
+      condition     = !anytrue([for p in local.node_os_arch_pairs : p.os == "shirudo"]) || var.cni_plugin != "cilium"
+      error_message = "os = \"shirudo\" nodes refuse every BPF program not signed with your key, and Cilium's datapath is BPF it builds on each node. Use cni_plugin = \"calico\" (iptables dataplane) with shirudo nodes."
+    }
+
     # Moved from variable "enable_robot_ccm" validation near variables.tf:53.
     precondition {
       condition     = !var.enable_robot_ccm || (trimspace(var.robot_user) != "" && trimspace(var.robot_password) != "")
