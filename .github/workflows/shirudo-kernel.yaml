@@ -59,6 +59,11 @@ jobs:
           cat "$fragment" >> \
             "$RUNNER_TEMP/shirudo/testing/kernel/kernel-ci.${KERNEL_ARCH}.conf"
 
+      - name: Make apt retry transient mirror failures
+        run: |
+          printf 'Acquire::Retries "10";\nAcquire::http::Timeout "60";\nAcquire::https::Timeout "60";\n' \
+            | sudo tee /etc/apt/apt.conf.d/80-retries >/dev/null
+
       - name: Build kernel packages
         working-directory: ${{ runner.temp }}/shirudo
         env:
