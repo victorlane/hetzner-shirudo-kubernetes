@@ -34,10 +34,12 @@ kernel_release="$(sed -n 's/^kernelrelease=//p' "$work/BUILD-INFO")"
 
 # The kernel builds the BPF LSM as its only LSM (CONFIG_LSM="bpf"). The two
 # keyring parameters let shirudo-initrd.service enrol and seal the keyrings.
+# The built-in dummy driver would create dummy0 at boot, which cloud-init then
+# picks as the fallback NIC for its metadata DHCP instead of the real one.
 cat > /etc/default/grub.d/99-shirudo.cfg <<'EOF'
 GRUB_DEFAULT=0
 GRUB_TIMEOUT=1
-GRUB_CMDLINE_LINUX_DEFAULT="${GRUB_CMDLINE_LINUX_DEFAULT} bpf.keyring_unsealed=1 dm_verity.keyring_unsealed=1"
+GRUB_CMDLINE_LINUX_DEFAULT="${GRUB_CMDLINE_LINUX_DEFAULT} bpf.keyring_unsealed=1 dm_verity.keyring_unsealed=1 dummy.numdummies=0"
 EOF
 
 "${apt_get[@]}" install -y --no-install-recommends "$work"/linux-image-*.deb "$work"/linux-headers-*.deb

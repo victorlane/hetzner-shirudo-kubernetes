@@ -26,6 +26,8 @@ kernel_release="$(cat /etc/shirudo-kernel-release)"
     || { echo "running $(uname -r), expected ${kernel_release}" >&2; exit 1; }
 grep -qw 'bpf.keyring_unsealed=1' /proc/cmdline
 grep -qw 'dm_verity.keyring_unsealed=1' /proc/cmdline
+grep -qw 'dummy.numdummies=0' /proc/cmdline
+if ip link show dummy0 >/dev/null 2>&1; then echo "dummy0 exists; cloud-init would pick it" >&2; exit 1; fi
 grep -qw bpf /sys/kernel/security/lsm
 
 # --- Distribution kernels, now that ours is running --------------------------
@@ -41,7 +43,7 @@ fi
 # shellcheck disable=SC2086
 "${apt_get[@]}" install -y --no-install-recommends \
     bash-completion ca-certificates cifs-utils cryptsetup curl jq lvm2 \
-    network-manager nfs-common open-iscsi swtpm tpm2-tools udhcpc xfsprogs \
+    network-manager nfs-common open-iscsi swtpm tpm2-tools xfsprogs \
     wireguard-tools ${EXTRA_PACKAGES:-}
 "${apt_get[@]}" install -y --no-install-recommends 'libtss2-tcti-device0t64' \
     || "${apt_get[@]}" install -y --no-install-recommends 'libtss2-tcti-device0'
@@ -57,14 +59,6 @@ system_info:
     renderers: [network-manager]
     activators: [network-manager]
 EOF
-# cloud-init's dhcpcd probe gets no lease here, so it never reaches the
-# Hetzner metadata service; udhcpc works, as in the upstream MicroOS template.
-cat > /etc/cloud/cloud.cfg.d/10-hetzner-shirudo-kubernetes-dhcp-client.cfg <<'CFG'
-system_info:
-  network:
-    dhcp_client_priority: [udhcpc]
-CFG
-command -v udhcpc >/dev/null
 rm -f /etc/netplan/*.yaml
 systemctl disable systemd-networkd.service systemd-networkd.socket \
     systemd-networkd-wait-online.service 2>/dev/null || true
