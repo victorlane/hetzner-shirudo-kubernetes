@@ -88,6 +88,7 @@ jobs:
           tag="shirudo-kernel-${krel}-${KERNEL_ARCH}-${GITHUB_RUN_ID}"
           gh release create "$tag" "$assets"/* \
             --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" \
             --prerelease \
             --title "shirudo node kernel ${krel} (${KERNEL_ARCH})" \
             --notes "bpf-next with shirudo ${SHIRUDO_REF} patches and the Hetzner/Kubernetes fragment. Corresponding source: kernel-source.tar.zst."
