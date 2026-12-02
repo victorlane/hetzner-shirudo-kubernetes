@@ -21,7 +21,21 @@ plane and one shirudo agent, `cx23` in `fsn1`):
   connection to a new pod on another node sometimes times out; the retry
   succeeds.
 
-RKE2 on shirudo nodes, autoscaler pools and Longhorn are not tested yet.
+Also verified with RKE2 v1.32.5+rke2r1 (Calico, one shirudo control plane and
+two shirudo agents, `cpx32` in `fsn1`):
+
+- RKE2 picks up the patched runc as `crun` and makes it the default runtime.
+- RKE2's CIS profile runs (`control_planes_custom_config` and
+  `agent_nodes_custom_config` set `profile = "cis"`; `preinstall_exec` creates
+  the `etcd` user and the CIS sysctls), with Pod Security `restricted` enforced
+  by default and system namespaces exempted.
+- A `restricted` pod runs with no capabilities, `NoNewPrivs`, the
+  RuntimeDefault seccomp profile and a read-only root; a privileged pod is
+  rejected. Pods reach each other across nodes, and Services and DNS work.
+- Rancher 2.14.3 runs behind Traefik and cert-manager, including Fleet, CAPI,
+  Turtles and the Rancher webhook.
+
+Autoscaler pools and Longhorn are not tested yet.
 
 ## Requirements and trade-offs
 
@@ -47,6 +61,24 @@ RKE2 on shirudo nodes, autoscaler pools and Longhorn are not tested yet.
   evidence. There is no measured UKI yet either, so PCR 11 holds no boot-phase
   measurement.
 - **x86 only.** Hetzner CAX (arm) servers are rejected at plan time.
+
+## Tools that bring their own BPF
+
+Tested on the RKE2 cluster above:
+
+| Tool | Result |
+| --- | --- |
+| Tetragon | Fails: opening its pinned map is refused (`permission denied`). |
+| Falco, `modern_ebpf` | Fails: creating its ring buffer map is refused (`errno 13`). |
+| Falco, `kmod` | Fails: its driver does not build against this kernel. |
+| Unsigned kernel module | Refused (`Operation not permitted`), even from a privileged root pod. |
+| gVisor (`runsc`) | Runs only with `ignore-cgroups = "true"`: it also loads a refused device filter per sandbox. The sandbox then lands in the RKE2 agent's cgroup, so pod CPU and memory limits are not enforced. |
+
+shirudo refuses BPF map operations from any process but itself, not only
+unsigned program loads, so signing a tool's prebuilt objects is not enough.
+What such a tool does has to ship as signed upatches, with data read out
+through `shirudo upatch map` and its export. The kernel is built with clang;
+out-of-tree modules need `LLVM=1`.
 
 ## Pieces
 
